@@ -1,0 +1,5 @@
+Model: XGBoostClassifier
+Accuracy: 0.848
+Precision: 0.709
+Recall: 0.653
+F1 Score: 0.680

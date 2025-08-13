@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+
+env/
+venv/
+
+csv_files/historical_data.csv
+csv_files/fear_greed_index.csv
+
+.ipynb_checkpoints/
+
+.DS_Store
+Thumbs.db
