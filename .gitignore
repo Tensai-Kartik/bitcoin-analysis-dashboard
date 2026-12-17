@@ -3,6 +3,9 @@ __pycache__/
 
 env/
 venv/
+.venv/
+.venv_py312/
+.pytest_cache/
 
 csv_files/historical_data.csv
 csv_files/fear_greed_index.csv

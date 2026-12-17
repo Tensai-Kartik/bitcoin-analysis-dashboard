@@ -1,5 +1,67 @@
-Model: XGBoostClassifier
-Accuracy: 0.848
-Precision: 0.709
-Recall: 0.653
-F1 Score: 0.680
+====================================================================
+BITCOIN ANALYSIS DASHBOARD - MODEL EVALUATION REPORT
+====================================================================
+
+1. TRADE PROFITABILITY CLASSIFICATION MODEL (PRIMARY EXISTING TASK)
+--------------------------------------------------------------------
+Model Name:         XGBoost Profitability Classifier (Leak-Free)
+Model Type:         Binary Classification (XGBClassifier)
+Prediction Target:  Profitability (existing column: 1 vs 0)
+Training-set Size:  168,979 (2023-05-01 to 2025-04-09)
+Test-set Size:      42,245 (2025-04-09 to 2025-05-01)
+Methodology:        Chronological 80/20 split; 3-fold TimeSeriesSplit CV on training split; excluded Close (Closed PnL leakage) and identifiers (Account, Transaction Hash, Order ID, Trade ID, Timestamp).
+Best Hyperparams:   {'n_estimators': 250, 'max_depth': 5, 'learning_rate': 0.05, 'scale_pos_weight': 2.25, 'reg_lambda': 2.0, 'min_child_weight': 5}
+Features (29):      Execution Price, Size Tokens, Size USD, Start Position, Crossed_int, Fee, MA_7, MA_14, MA_30, price_return_1, rolling_vol_7, ma_diff_7_14, ma_diff_7_30, price_to_ma7, vol_usd_ma7, vol_ratio_7, log_size_usd, log_size_tokens, fee_ratio, abs_start_pos, pos_to_size_ratio, dt_diff_sec, coin_dt_diff_sec, hour, dayofweek, is_weekend, Coin_grouped, Side, Direction
+
+Unseen Chronological Test Metrics:
+  Accuracy:   0.7931
+  Precision:  0.5534
+  Recall:     0.8267
+  F1 Score:   0.6630
+  ROC-AUC:    0.8884
+
+Overfitting Check (Train Metrics):
+  Train Accuracy: 0.8145 | Train F1: 0.7064
+
+Baseline Comparisons (Same Chronological Test Split):
+  Majority Class Baseline -> Accuracy: 0.7538, Precision: 0.0000, Recall: 0.0000, F1: 0.0000
+  Logistic Regression     -> Accuracy: 0.8024, Precision: 0.6133, Recall: 0.5343, F1: 0.5711, ROC-AUC: 0.8725
+
+Legacy Pipeline Audit (Reproduced Prior Result with Target Leakage):
+  Legacy XGBClassifier (included Close PnL + IDs + random 80/20 split, test=42,245):
+  Accuracy: 0.848, Precision: 0.709, Recall: 0.655, F1 Score: 0.681
+
+Limitations (Classification):
+  - The existing Profitability column in processed_data.csv was originally defined as (Close > Close.shift(1)) on Closed PnL rather than true net trade profit (Close > 0).
+  - Opening trades (Open Long, Open Short, Buy) always have Close == 0.0, so direction strongly influences the label.
+  - Class imbalance (~75.2% class 0 vs ~24.8% class 1) requires scale_pos_weight tuning to balance precision and recall.
+
+2. BITCOIN 1-DAY PRICE PREDICTION MODEL (SEPARATE REGRESSION PIPELINE)
+--------------------------------------------------------------------
+Model Name:          XGBoost BTC 1-Day Price Regressor (Return-Based)
+Model Type:          Time-Series Regression (XGBRegressor predicting 1-day return -> next-day BTC Execution Price)
+Prediction Target:   Next-calendar-day BTC closing Execution Price (USD)
+Prediction Horizon:  1 day ahead (consecutive daily BTC trading days)
+Training-set Size:   193 consecutive days (2024-01-06 to 2025-03-10)
+Test-set Size:       49 consecutive days (2025-03-11 to 2025-04-30)
+Methodology:         Filtered Coin == 'BTC', resampled to daily trade bars, kept genuinely consecutive 1-day pairs, split chronologically 80/20, tuned via 3-fold TimeSeriesSplit on train set.
+Best Hyperparams:    {'n_estimators': 60, 'max_depth': 2, 'learning_rate': 0.03, 'reg_lambda': 5.0, 'subsample': 0.8}
+Features (11):       ret_1d, ret_3d, ret_7d, vol_7d, ma7_diff, ma14_diff, ma30_diff, hl_spread, vol_ratio_7d, log_volume_usd, trade_count
+
+Unseen Chronological Test Metrics:
+  RMSE:      $2,188.22
+  MAE:       $1,675.15
+  R2 Score:  0.7488
+
+Overfitting Check (Train Metrics):
+  Train RMSE: $2,075.57 | Train MAE: $1,512.78 | Train R2: 0.9894
+
+Baseline Comparisons (Same Unseen 49-Day Test Split):
+  Persistence (y_hat[t+1] = Price[t]) -> RMSE: $2,212.90, MAE: $1,644.61, R2: 0.7431
+  Ridge Regression (return-based)     -> RMSE: $2,302.16, MAE: $1,701.62, R2: 0.7219
+
+Limitations (BTC Price Regression):
+  - Dataset contains only 26,064 BTC fills from 32 Hyperliquid accounts spanning 286 active days out of 514 calendar days (with multi-day gaps up to 55 days), yielding 242 consecutive 1-day transitions (49 unseen test days).
+  - Daily prices reflect execution prices of these 32 accounts rather than continuous market-wide OHLCV exchange candles.
+  - Short-horizon BTC prices closely follow a random walk, so ML performance stays near the persistence baseline (y_hat[t+1] = Price[t]).
+  - Reliable production forecasting requires continuous market OHLCV feeds, order-book depth, perpetual funding rates, open interest, and external sentiment/macro series (e.g., actual Fear & Greed Index).

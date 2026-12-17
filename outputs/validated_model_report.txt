@@ -1,0 +1,35 @@
+====================================================================
+VALIDATED ML METHODOLOGY & WALK-FORWARD AUDIT REPORT
+====================================================================
+
+1. VALIDATED TRADE PROFITABILITY CLASSIFIER (POSITION-CYCLE ENTRY)
+--------------------------------------------------------------------
+Model Name:        Validated Entry-Time Completed-Trade Classifier (XGBClassifier)
+Target Definition: Net_Profitable: completed round-trip trade Net PnL = sum(Close) - sum(Fee_USD) > 0
+Prediction Point:  At position entry (t_entry) using only opening order & prior market features (no exit/PnL/IDs).
+Reconstructed Cycles: 3,778 clean cycles covering 126,537 / 211,224 fills
+Excluded Fills:    started_nonzero=26,346, open_at_end=23,244, continuity_breaks=28,881, reversals=6,216
+Train / Test Split: 3,022 (2023-05-01 to 2025-03-19) / 756 (2025-03-19 to 2025-05-01)
+Class Balance:     Train pos=0.8236 | Test pos=0.8386
+
+Unseen Test Metrics (Default Threshold 0.50):
+  Accuracy: 0.8386 | BalAcc: 0.5000 | Prec: 0.8386 | Rec: 1.0000 | F1: 0.9122
+  ROC-AUC:  0.6197 | PR-AUC: 0.8860 | Brier: 0.1343
+  Confusion Matrix: [[0, 122], [0, 634]]
+
+Unseen Test Metrics (CV-Tuned Balanced Threshold 0.70):
+  Accuracy: 0.8069 | BalAcc: 0.4910 | Prec: 0.8361 | Rec: 0.9574 | F1: 0.8926
+  Confusion Matrix: [[3, 119], [27, 607]]
+
+Baselines (Same 756-Cycle Unseen Test Split):
+  Majority Class:      Acc=0.8386, F1=0.9122, Brier=0.1614
+  Logistic Regression: Acc=0.8373, F1=0.9114, ROC-AUC=0.5337, PR-AUC=0.8605, Brier=0.1382
+
+2. BTC REGRESSION WALK-FORWARD & DIRECTIONAL AUDIT
+--------------------------------------------------------------------
+Active BTC Days: 286 / 514 calendar days (228 missing)
+49-Day Holdout Directional Accuracy: XGB=0.4898 | Ridge=0.3878 | Actual Up-Day Rate=0.5714
+49-Day Holdout XGB Residuals (USD): Mean=195.57, Std=2,202.05, Range=[-5,608.76, 5,039.13]
+4-Fold Walk-Forward Mean RMSE: XGB=$2,528.54 vs Persistence=$2,479.29 vs Ridge=$2,560.43
+Folds Where XGB Beat Persistence RMSE: 1 / 4
+Mean Walk-Forward XGB Directional Accuracy: 0.5143
